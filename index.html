@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon.in Seller Fee Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08080d;
+  --surface: #10101a;
+  --card: #161622;
+  --card2: #1c1c2e;
+  --border: #252538;
+  --accent: #FF9900;
+  --accent2: #ffb733;
+  --green: #22d45e;
+  --red: #ff4d6a;
+  --blue: #4f9eff;
+  --text: #eeeef8;
+  --muted: #60607a;
+  --muted2: #9090b0;
+  --highlight: rgba(255,153,0,0.12);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:var(--accent)}
+.logo span{color:var(--text)}
+.badge{background:rgba(255,153,0,.15);border:1px solid rgba(255,153,0,.4);color:var(--accent);font-size:.6rem;padding:2px 8px;border-radius:20px;letter-spacing:1px;font-family:'DM Mono',monospace;text-transform:uppercase}
+.update-tag{margin-left:auto;font-size:.65rem;color:var(--muted);font-family:'DM Mono',monospace;background:var(--card);padding:3px 10px;border-radius:6px;border:1px solid var(--border)}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:380px 1fr;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.s-label{font-family:'DM Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:8px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.78rem;font-weight:500;color:var(--muted2)}
+input[type=text],input[type=number],select{
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  padding:10px 13px;border-radius:9px;font-size:.85rem;font-family:'DM Sans',sans-serif;
+  width:100%;transition:border-color .2s,box-shadow .2s;
+}
+input[type=text]:focus,input[type=number]:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,153,0,.12)}
+.rupee-wrap{position:relative}
+.rupee-wrap span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--accent);font-family:'DM Mono',monospace;font-size:.85rem;font-weight:600;pointer-events:none}
+.rupee-wrap input{padding-left:26px}
+.pct-wrap{position:relative}
+.pct-wrap span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-family:'DM Mono',monospace;font-size:.8rem;pointer-events:none}
+
+/* Search Box */
+.search-wrap{position:relative}
+.search-wrap .icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem;pointer-events:none}
+.search-wrap input{padding-left:32px}
+#cat-dropdown{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  max-height:260px;overflow-y:auto;z-index:99;display:none;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+}
+#cat-dropdown.open{display:block}
+.dd-group{padding:8px 10px 4px;font-size:.58rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-family:'DM Mono',monospace}
+.dd-item{padding:9px 14px;font-size:.82rem;cursor:pointer;border-radius:6px;margin:1px 4px;transition:background .15s}
+.dd-item:hover,.dd-item.selected{background:rgba(255,153,0,.15);color:var(--accent)}
+.dd-item mark{background:none;color:var(--accent);font-weight:700}
+.dd-empty{padding:14px;text-align:center;color:var(--muted);font-size:.8rem}
+.selected-cat{background:rgba(255,153,0,.1);border:1px solid rgba(255,153,0,.3);border-radius:8px;padding:8px 12px;font-size:.78rem;color:var(--accent);display:none;align-items:center;gap:8px}
+.selected-cat.visible{display:flex}
+.clear-cat{margin-left:auto;cursor:pointer;color:var(--muted);font-size:1rem;line-height:1;background:none;border:none;color:var(--muted2);cursor:pointer}
+.clear-cat:hover{color:var(--red)}
+
+/* Tabs for purchase mode */
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:3px}
+.tab-btn{flex:1;padding:7px 8px;border:none;background:none;color:var(--muted2);font-size:.75rem;font-family:'DM Sans',sans-serif;cursor:pointer;border-radius:6px;transition:all .2s;font-weight:500}
+.tab-btn.active{background:var(--accent);color:#000;font-weight:600}
+
+.divider{height:1px;background:var(--border)}
+
+/* Channel pills */
+.pill-group{display:flex;gap:6px;flex-wrap:wrap}
+.pill{flex:1;min-width:0;padding:8px 6px;border:1px solid var(--border);border-radius:8px;font-size:.72rem;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;background:var(--card);color:var(--muted2)}
+.pill:hover{border-color:var(--accent);color:var(--accent)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#000}
+
+.calc-btn{background:var(--accent);color:#000;border:none;padding:13px;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;cursor:pointer;width:100%;transition:all .2s;letter-spacing:.3px;margin-top:4px}
+.calc-btn:hover{background:var(--accent2);box-shadow:0 6px 24px rgba(255,153,0,.3);transform:translateY(-1px)}
+.calc-btn:active{transform:translateY(0)}
+
+/* ── RESULTS PANE ── */
+.results{padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:20px}
+
+/* Empty */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--muted);text-align:center}
+.empty-icon{font-size:3.5rem;opacity:.2}
+.empty h2{font-family:'Syne',sans-serif;font-size:1rem;color:var(--muted2)}
+.empty p{font-size:.8rem;max-width:220px;line-height:1.7;color:var(--muted)}
+
+/* Zero fee banner */
+.zero-banner{background:rgba(34,212,94,.07);border:1px solid rgba(34,212,94,.25);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--green)}
+.zero-banner strong{font-weight:700}
+
+/* Summary cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.scard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.scard.g{border-color:rgba(34,212,94,.3);background:rgba(34,212,94,.05)}
+.scard.r{border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.05)}
+.scard.o{border-color:rgba(255,153,0,.3);background:rgba(255,153,0,.05)}
+.scard.b{border-color:rgba(79,158,255,.3);background:rgba(79,158,255,.05)}
+.sc-label{font-family:'DM Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:5px}
+.sc-val{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800}
+.sc-val.green{color:var(--green)}
+.sc-val.red{color:var(--red)}
+.sc-val.orange{color:var(--accent)}
+.sc-val.blue{color:var(--blue)}
+.sc-sub{font-size:.68rem;color:var(--muted);margin-top:3px}
+
+/* Breakdown table */
+.btable{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.btable-head{display:grid;grid-template-columns:1fr 130px 110px;gap:8px;padding:11px 18px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
+.brow{display:grid;grid-template-columns:1fr 130px 110px;gap:8px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:center;font-size:.82rem;transition:background .15s}
+.brow:last-child{border-bottom:none}
+.brow:hover{background:var(--surface)}
+.brow.subtotal{background:rgba(255,255,255,.02)}
+.brow.total{background:rgba(255,153,0,.06);border-top:1px solid rgba(255,153,0,.2)}
+.br-name{font-weight:500}
+.br-rate{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted)}
+.br-amt{font-family:'DM Mono',monospace;font-weight:600;text-align:right}
+.br-amt.pos{color:var(--green)}
+.br-amt.neg{color:var(--red)}
+.br-amt.acc{color:var(--accent)}
+.br-amt.muted{color:var(--muted2)}
+.brow.total .br-name{color:var(--accent);font-weight:700}
+.brow.total .br-amt{color:var(--accent);font-size:.9rem}
+
+/* Pricing suggestions */
+.psuggest{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.ps-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ps-item{background:var(--card2);border-radius:10px;padding:12px;text-align:center}
+.ps-price{font-family:'DM Mono',monospace;font-size:1rem;font-weight:700;color:var(--green)}
+.ps-desc{font-size:.68rem;color:var(--muted);margin-top:4px}
+
+/* Margin bar */
+.margin-bar-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.mb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mb-label{font-size:.78rem;color:var(--muted2);font-weight:500}
+.mb-pct{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800}
+.bar{height:10px;background:var(--card2);border-radius:20px;overflow:hidden}
+.bar-fill{height:100%;border-radius:20px;transition:width .6s ease;background:linear-gradient(90deg,var(--red),var(--accent),var(--green))}
+
+.note{font-size:.68rem;color:var(--muted);line-height:1.7;padding:2px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .sidebar{max-height:55vh}
+  .grid3{grid-template-columns:repeat(2,1fr)}
+  .ps-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Amazon<span>.in</span> Fee Calculator</div>
+  <span class="badge">March 2026</span>
+  <div class="update-tag">Effective: 16 March 2026</div>
+</header>
+
+<div class="layout">
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sidebar">
+
+  <!-- Category Search -->
+  <div>
+    <div class="s-label">Product Category</div>
+    <div class="field">
+      <div class="search-wrap" style="position:relative">
+        <span class="icon">🔍</span>
+        <input type="text" id="catSearch" placeholder="Search category... e.g. cooker, shirt, mobile" autocomplete="off">
+        <div id="cat-dropdown"></div>
+      </div>
+      <div class="selected-cat" id="selectedCatBox">
+        <span id="selectedCatName">—</span>
+        <button class="clear-cat" onclick="clearCategory()" title="Clear">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Selling Price -->
+  <div>
+    <div class="s-label">Pricing</div>
+    <div class="field">
+      <label>Selling Price (MRP / Listed Price)</label>
+      <div class="rupee-wrap">
+        <span>₹</span>
+        <input type="number" id="sellPrice" placeholder="0" min="0">
+      </div>
+    </div>
+
+    <!-- Cost Input Mode -->
+    <div class="field" style="margin-top:10px">
+      <label>Enter cost as</label>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabAmt" onclick="switchTab('amt')">Purchase Price (₹)</button>
+        <button class="tab-btn" id="tabPct" onclick="switchTab('pct')">Desired Margin (%)</button>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:8px" id="fieldAmt">
+      <label>Purchase / Cost Price</label>
+      <div class="rupee-wrap">
+        <span>₹</span>
+        <input type="number" id="costPrice" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="field" style="margin-top:8px;display:none" id="fieldPct">
+      <label>Target Profit Margin</label>
+      <div class="pct-wrap">
+        <input type="number" id="targetMargin" placeholder="20" min="0" max="99">
+        <span>%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Channel -->
+  <div>
+    <div class="s-label">Fulfillment Channel</div>
+    <div class="pill-group">
+      <div class="pill active" data-ch="easy_ship" onclick="setChannel(this)">⚡ Easy Ship</div>
+      <div class="pill" data-ch="self_ship" onclick="setChannel(this)">📦 Self Ship</div>
+      <div class="pill" data-ch="fba" onclick="setChannel(this)">🏭 FBA</div>
+    </div>
+  </div>
+
+  <!-- Weight -->
+  <div class="field">
+    <div class="s-label" style="margin-bottom:5px">Shipping Weight</div>
+    <label>Product Weight (grams)</label>
+    <input type="number" id="weight" placeholder="e.g. 300" min="0">
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- GST -->
+  <div class="field">
+    <div class="s-label" style="margin-bottom:5px">GST on Product</div>
+    <label>GST Rate</label>
+    <select id="gstRate">
+      <option value="0">0% GST (Exempt)</option>
+      <option value="5">5% GST</option>
+      <option value="12">12% GST</option>
+      <option value="18" selected>18% GST (Default)</option>
+      <option value="28">28% GST</option>
+    </select>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">⚡ Calculate Fees & Profit</button>
+</div>
+
+<!-- ═══ RESULTS ═══ -->
+<div class="results" id="results">
+  <div class="empty" id="emptyState">
+    <div class="empty-icon">🧮</div>
+    <h2>Amazon.in Fee Calculator</h2>
+    <p>Category search karo, price enter karo, aur Calculate button dabao.</p>
+  </div>
+  <div id="resultContent" style="display:none;flex-direction:column;gap:20px"></div>
+</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// ALL CATEGORIES (from Amazon.in fee-schedule)
+// ══════════════════════════════════════════════
+const CATEGORIES = [
+  // ── AUTOMOTIVE ──
+  {id:'auto_helmets',      group:'🚗 Automotive',  label:'Automotive - Helmets & Riding Gloves',        fn:p=>p<=1000?0:8.5},
+  {id:'auto_tyres',        group:'🚗 Automotive',  label:'Automotive - Tyres & Rims',                   fn:p=>p<=1000?0:3},
+  {id:'auto_vehicles',     group:'🚗 Automotive',  label:'Automotive Vehicles (2W/4W/EV)',              fn:p=>p<=1000?0:p<=50000?5:2},
+  {id:'auto_parts',        group:'🚗 Automotive',  label:'Automotive - Car/Bike Parts, Brakes, Engine, Suspension', fn:p=>p<=1000?0:16},
+  {id:'auto_cleaning',     group:'🚗 Automotive',  label:'Automotive - Cleaning Kits, Car Care, Lighting, Paints', fn:p=>p<=1000?0:13},
+  {id:'auto_accessories',  group:'🚗 Automotive',  label:'Automotive Accessories - Floor Mats, Seat/Car Covers, Riding Gear', fn:p=>p<=1000?0:14},
+  {id:'auto_tools',        group:'🚗 Automotive',  label:'Vehicle Tools & Appliances',                  fn:p=>p<=1000?0:8.5},
+  {id:'auto_oils',         group:'🚗 Automotive',  label:'Oils & Lubricants',                           fn:p=>p<=1000?0:11.5},
+  {id:'auto_batteries',    group:'🚗 Automotive',  label:'Automotive - Batteries & Air Fresheners',     fn:p=>p<=1000?0:8.5},
+  {id:'car_electronics',   group:'🚗 Automotive',  label:'Car Electronics Devices',                     fn:p=>p<=300?0:p<=500?7.5:p<=1000?9.5:12},
+  {id:'car_cradles',       group:'🚗 Automotive',  label:'Car Cradles, Lens Kits & Tablet Cases',       fn:p=>p<=300?0:p<=1000?5:28.5},
+  {id:'car_elec_acc',      group:'🚗 Automotive',  label:'Car Electronics Accessories',                  fn:p=>p<=300?0:p<=1000?5:15},
+
+  // ── BABY & TOYS ──
+  {id:'toys_drones',       group:'🧸 Baby & Toys', label:'Toys - Drones',                               fn:p=>p<=1000?0:30},
+  {id:'toys_party',        group:'🧸 Baby & Toys', label:'Toys - Party Supplies, Balloons, Banners',    fn:p=>p<=1000?0:12.5},
+  {id:'toys_games',        group:'🧸 Baby & Toys', label:'Toys - Games, Puzzles, Board Games',          fn:p=>p<=1000?0:12.5},
+  {id:'toys_infant',       group:'🧸 Baby & Toys', label:'Toys - Infant & Pre-school (Electronic & Non)', fn:p=>p<=1000?0:11.5},
+  {id:'toys_outdoor',      group:'🧸 Baby & Toys', label:'Toys - Outdoor, Activity & Sports',           fn:p=>p<=1000?0:10.5},
+  {id:'toys_plush',        group:'🧸 Baby & Toys', label:'Toys - Plush, Action Figures & Dolls',        fn:p=>p<=1000?0:10.5},
+  {id:'toys_rc',           group:'🧸 Baby & Toys', label:'Toys - RC & Non-RC Vehicles',                 fn:p=>p<=1000?0:12.5},
+  {id:'toys_stem',         group:'🧸 Baby & Toys', label:'Toys - STEM, Art & Craft, Learning',          fn:p=>p<=1000?0:11.5},
+  {id:'baby_hardlines',    group:'🧸 Baby & Toys', label:'Baby Hardlines - Swings, Carriers, Walkers, Car Seats', fn:p=>p<=1000?0:6.5},
+  {id:'baby_strollers',    group:'🧸 Baby & Toys', label:'Baby Strollers',                              fn:p=>p<=1000?0:9},
+  {id:'baby_kids_furniture',group:'🧸 Baby & Toys',label:'Baby & Kids - Furniture & Home Décor',        fn:p=>p<=1000?0:8.5},
+  {id:'baby_walker',       group:'🧸 Baby & Toys', label:'Baby Walker',                                 fn:p=>p<=1000?0:5},
+  {id:'baby_diapers',      group:'🧸 Baby & Toys', label:'Baby - Diapers',                              fn:p=>p<=1000?0:9.5},
+
+  // ── BOOKS & ENTERTAINMENT ──
+  {id:'books',             group:'📚 Books & Entertainment', label:'Books',                              fn:p=>p<=250?0:p<=500?2:p<=1000?4:13.5},
+  {id:'school_textbooks',  group:'📚 Books & Entertainment', label:'School Textbook Bundles',            fn:p=>p<=250?2:p<=1000?3:p<=1500?4:4.5},
+  {id:'vg_consoles',       group:'📚 Books & Entertainment', label:'Video Games - Consoles',             fn:p=>p<=500?7:p<=1000?5:9},
+  {id:'vg_accessories',    group:'📚 Books & Entertainment', label:'Video Games - Accessories',          fn:p=>p<=300?0:p<=1000?5:13.5},
+  {id:'vg_online',         group:'📚 Books & Entertainment', label:'Video Games - Online Game Services', fn:p=>p<=1000?0:p<=2000?2:3},
+  {id:'movies',            group:'📚 Books & Entertainment', label:'Movies',                             fn:p=>p<=500?6.5:p<=1000?0:6.5},
+  {id:'music',             group:'📚 Books & Entertainment', label:'Music',                              fn:p=>p<=500?6.5:p<=1000?0:6.5},
+  {id:'mi_dj',             group:'📚 Books & Entertainment', label:'Musical Instruments - DJ/VJ, Recording, PA & Stage', fn:p=>p<=300?6:p<=500?4.5:p<=1000?0:11},
+  {id:'mi_mic',            group:'📚 Books & Entertainment', label:'Musical Instruments - Microphones',  fn:p=>p<=300?9.5:p<=1000?0:11.5},
+  {id:'mi_keyboard',       group:'📚 Books & Entertainment', label:'Musical Instruments - Keyboards',    fn:p=>p<=500?8:p<=1000?0:8},
+  {id:'mi_guitars',        group:'📚 Books & Entertainment', label:'Musical Instruments - Guitars',      fn:p=>p<=500?10:p<=1000?0:10},
+  {id:'mi_other',          group:'📚 Books & Entertainment', label:'Musical Instruments - Other',        fn:p=>p<=1000?0:11},
+
+  // ── INDUSTRIAL & OFFICE ──
+  {id:'masks',             group:'🔧 Industrial & Office', label:'Masks',                                fn:p=>p<=1000?0:8},
+  {id:'weighing_scales',   group:'🔧 Industrial & Office', label:'Personal Care Appliances - Weighing Scales & Fat Analyzers', fn:p=>p<=1000?0:13.5},
+  {id:'printers_3d',       group:'🔧 Industrial & Office', label:'3D Printers',                         fn:p=>p<=1000?0:12},
+  {id:'scientific',        group:'🔧 Industrial & Office', label:'Business & Industrial - Scientific Supplies', fn:p=>p<=1000?0:p<=15000?11.5:7},
+  {id:'food_equip',        group:'🔧 Industrial & Office', label:'Business & Industrial - Commercial, Food Handling, Health Supplies', fn:p=>p<=1000?0:5.5},
+  {id:'elec_testing',      group:'🔧 Industrial & Office', label:'Business & Industrial - Electrical Testing, Measurement, Thermal Printers', fn:p=>p<=1000?0:6},
+  {id:'tools',             group:'🔧 Industrial & Office', label:'Power & Hand Tools & Water Dispensers', fn:p=>p<=1000?0:10},
+  {id:'stethoscopes',      group:'🔧 Industrial & Office', label:'Stethoscopes',                         fn:p=>p<=1000?0:10.5},
+  {id:'packing_materials', group:'🔧 Industrial & Office', label:'Packing Materials',                    fn:p=>p<=1000?0:5},
+  {id:'office_supplies',   group:'🔧 Industrial & Office', label:'Office Products - Office Supplies',    fn:p=>p<=1000?0:13},
+  {id:'office_elec',       group:'🔧 Industrial & Office', label:'Office Products - Electronic Devices', fn:p=>p<=1000?0:11.5},
+  {id:'office_arts',       group:'🔧 Industrial & Office', label:'Office Products - Arts & Crafts',      fn:p=>p<=1000?0:5},
+  {id:'office_writing',    group:'🔧 Industrial & Office', label:'Office Products - Writing Instruments', fn:p=>p<=1000?0:14},
+
+  // ── APPAREL & FASHION ──
+  {id:'apparel_accessories',group:'👗 Apparel & Fashion', label:'Apparel - Accessories',                 fn:p=>p<=1000?0:19},
+  {id:'apparel_sweatshirts',group:'👗 Apparel & Fashion', label:'Apparel - Sweatshirts & Jackets',       fn:p=>p<=1000?0:18},
+  {id:'apparel_shorts',    group:'👗 Apparel & Fashion', label:'Apparel - Shorts',                       fn:p=>p<=1000?0:24},
+  {id:'apparel_baby',      group:'👗 Apparel & Fashion', label:'Apparel - Baby',                         fn:p=>p<=1000?0:7},
+  {id:'apparel_ethnic',    group:'👗 Apparel & Fashion', label:'Apparel - Ethnic Wear',                  fn:p=>p<=1000?0:16.5},
+  {id:'apparel_innerwear', group:'👗 Apparel & Fashion', label:'Apparel - Other Innerwear',              fn:p=>p<=1000?0:18.5},
+  {id:'apparel_sleepwear', group:'👗 Apparel & Fashion', label:'Apparel - Sleepwear',                    fn:p=>p<=1000?0:19},
+  {id:'apparel_sarees',    group:'👗 Apparel & Fashion', label:'Apparel - Sarees & Dress Materials',     fn:p=>p<=1000?0:15},
+  {id:'apparel_tshirts',   group:'👗 Apparel & Fashion', label:"Apparel - Men's T-Shirts",               fn:p=>p<=1000?0:23},
+  {id:'apparel_lingerie',  group:'👗 Apparel & Fashion', label:"Apparel - Women's Innerwear & Lingerie", fn:p=>p<=1000?0:18},
+  {id:'apparel_dress',     group:'👗 Apparel & Fashion', label:'Apparel - Dress',                        fn:p=>p<=1000?0:19},
+  {id:'apparel_shirts',    group:'👗 Apparel & Fashion', label:'Apparel - Shirts',                       fn:p=>p<=1000?0:21},
+  {id:'apparel_socks',     group:'👗 Apparel & Fashion', label:'Apparel - Socks & Stockings',            fn:p=>p<=1000?0:19},
+  {id:'apparel_thermals',  group:'👗 Apparel & Fashion', label:'Apparel - Thermals',                     fn:p=>p<=1000?0:19},
+  {id:'pants',             group:'👗 Apparel & Fashion', label:'Pants - Trousers, Jeans, Trackpants, Leggings', fn:p=>p<=1000?0:19},
+  {id:'backpacks',         group:'👗 Apparel & Fashion', label:'Backpacks',                              fn:p=>p<=1000?0:14.5},
+  {id:'eyewear',           group:'👗 Apparel & Fashion', label:'Eyewear - Sunglasses, Frames',           fn:p=>p<=1000?0:18.5},
+  {id:'fashion_jewellery', group:'👗 Apparel & Fashion', label:'Fashion Jewellery',                      fn:p=>p<=1000?0:22.5},
+  {id:'fine_jewellery_gold',group:'👗 Apparel & Fashion',label:'Fine Jewellery - Gold Coins',            fn:p=>p<=1000?0:6},
+  {id:'fine_jewellery_stud',group:'👗 Apparel & Fashion',label:'Fine Jewellery - Studded',               fn:p=>p<=1000?0:13},
+  {id:'fine_jewellery_uns', group:'👗 Apparel & Fashion',label:'Fine Jewellery - Unstudded & Solitaire', fn:p=>p<=1000?0:5},
+  {id:'silver_jewellery',  group:'👗 Apparel & Fashion', label:'Silver Jewellery',                       fn:p=>p<=1000?0:13},
+  {id:'silver_coins',      group:'👗 Apparel & Fashion', label:'Silver Coins & Bars',                    fn:p=>p<=1000?0:6},
+  {id:'handbags',          group:'👗 Apparel & Fashion', label:'Handbags',                               fn:p=>p<=1000?0:12},
+  {id:'luggage_suitcase',  group:'👗 Apparel & Fashion', label:'Luggage - Suitcase & Trolleys',          fn:p=>p<=1000?0:5.5},
+  {id:'luggage_travel',    group:'👗 Apparel & Fashion', label:'Luggage - Travel Accessories',           fn:p=>p<=1000?0:12},
+  {id:'flipflops',         group:'👗 Apparel & Fashion', label:'Flip Flops, Fashion Sandals & Slippers', fn:p=>p<=1000?0:15},
+  {id:'kids_shoes',        group:'👗 Apparel & Fashion', label:'Kids Shoes',                             fn:p=>p<=1000?0:16},
+  {id:'shoes',             group:'👗 Apparel & Fashion', label:'Shoes (Men/Women)',                      fn:p=>p<=1000?0:8},
+  {id:'wallets',           group:'👗 Apparel & Fashion', label:'Wallets',                                fn:p=>p<=1000?0:14},
+  {id:'watches',           group:'👗 Apparel & Fashion', label:'Watches',                                fn:p=>p<=1000?0:15},
+
+  // ── ELECTRONICS ──
+  {id:'camera_lenses',     group:'📱 Electronics',  label:'Camera Lenses',                              fn:p=>p<=1000?7:10},
+  {id:'camera',            group:'📱 Electronics',  label:'Camera & Camcorder',                         fn:p=>p<=1000?5:p<=19000?7:p<=49000?9:7},
+  {id:'camera_acc',        group:'📱 Electronics',  label:'Camera Accessories',                         fn:p=>p<=300?0:p<=1000?5:13.5},
+  {id:'cases_covers',      group:'📱 Electronics',  label:'Cases, Covers & Screen Guards',              fn:p=>p<=1000?0:25},
+  {id:'elec_accessories',  group:'📱 Electronics',  label:'Accessories - Electronics, PC & Wireless',   fn:p=>p<=300?0:p<=1000?5:17},
+  {id:'elec_devices',      group:'📱 Electronics',  label:'Electronic Devices (General)',                fn:p=>p<=1000?9:11},
+  {id:'gps',               group:'📱 Electronics',  label:'GPS Devices',                                fn:p=>p<=300?13.5:p<=500?12.5:13.5},
+  {id:'hard_disks',        group:'📱 Electronics',  label:'Hard Disks',                                 fn:p=>p<=1000?9.5:12.5},
+  {id:'headphones',        group:'📱 Electronics',  label:'Headsets, Headphones & Earphones',           fn:p=>p<=1000?0:18},
+  {id:'keyboards_mouse',   group:'📱 Electronics',  label:'Keyboards & Mouse',                          fn:p=>p<=300?0:p<=1000?5:17},
+  {id:'kindle_acc',        group:'📱 Electronics',  label:'Kindle Accessories',                         fn:p=>25},
+  {id:'laptop_battery',    group:'📱 Electronics',  label:'Laptop & Camera Battery',                    fn:p=>p<=300?14:p<=500?12.5:p<=1000?14:15.5},
+  {id:'laptop_bags',       group:'📱 Electronics',  label:'Laptop Bags & Sleeves',                      fn:p=>p<=300?0:p<=1000?5:14.5},
+  {id:'laptops',           group:'📱 Electronics',  label:'Laptops',                                    fn:p=>6},
+  {id:'desktops',          group:'📱 Electronics',  label:'Desktops',                                   fn:p=>8},
+  {id:'monitors',          group:'📱 Electronics',  label:'Monitors',                                   fn:p=>p<=1000?6.5:8},
+  {id:'mobile',            group:'📱 Electronics',  label:'Mobile Phones',                              fn:p=>5},
+  {id:'tablets',           group:'📱 Electronics',  label:'Tablets (incl. Graphic Tablets)',            fn:p=>p<=300?0:p<=12000?6:10},
+  {id:'scanners_printers', group:'📱 Electronics',  label:'Scanners & Printers',                        fn:p=>p<=1000?9:10.5},
+  {id:'memory_cards',      group:'📱 Electronics',  label:'Memory Cards',                               fn:p=>p<=500?16:p<=1000?5:16},
+  {id:'speakers',          group:'📱 Electronics',  label:'Speakers',                                   fn:p=>p<=500?11:p<=1000?11.5:14},
+  {id:'power_banks',       group:'📱 Electronics',  label:'Power Banks & Chargers',                     fn:p=>p<=1000?0:20.5},
+  {id:'smart_watches',     group:'📱 Electronics',  label:'Smart Watches & Accessories',                fn:p=>p<=300?0:p<=1000?5:17},
+  {id:'pc_components',     group:'📱 Electronics',  label:'PC Components - RAM & Motherboards',         fn:p=>p<=300?0:5.5},
+  {id:'ent_collectibles',  group:'📱 Electronics',  label:'Entertainment Collectibles',                 fn:p=>p<=300?13:17},
+  {id:'software',          group:'📱 Electronics',  label:'Software Products',                          fn:p=>p<=1000?0:p<=2000?7.5:9.5},
+  {id:'cables_adapters',   group:'📱 Electronics',  label:'Cables & Adapters - Electronics/PC/Wireless',fn:p=>p<=1000?0:20},
+  {id:'tv',                group:'📱 Electronics',  label:'Television',                                 fn:p=>6},
+  {id:'modems',            group:'📱 Electronics',  label:'Modems & Networking Devices',                fn:p=>14},
+  {id:'pen_drives',        group:'📱 Electronics',  label:'USB Flash Drives - Pen Drives',              fn:p=>16},
+  {id:'landline',          group:'📱 Electronics',  label:'Landline Phones',                            fn:p=>7},
+  {id:'projectors',        group:'📱 Electronics',  label:'Projectors, Home Theatre, Binoculars',       fn:p=>6},
+
+  // ── GROCERY & PET ──
+  {id:'grocery_spices',    group:'🛒 Grocery & Pet', label:'Grocery - Herbs & Spices',                  fn:p=>p<=1000?0:8},
+  {id:'grocery_dryfruits', group:'🛒 Grocery & Pet', label:'Grocery - Dried Fruits & Nuts',             fn:p=>p<=1000?0:9},
+  {id:'grocery_hampers',   group:'🛒 Grocery & Pet', label:'Grocery - Hampers & Gifting',               fn:p=>p<=1000?0:11.5},
+  {id:'grocery_oils',      group:'🛒 Grocery & Pet', label:'Grocery & Gourmet - Oils',                  fn:p=>p<=1000?0:5},
+  {id:'grocery_beverages', group:'🛒 Grocery & Pet', label:'Grocery & Gourmet - Beverages',             fn:p=>p<=1000?0:10},
+  {id:'pet_food',          group:'🛒 Grocery & Pet', label:'Pet Foods',                                 fn:p=>p<=300?0:p<=1000?6.5:9.5},
+  {id:'pet_aquatics',      group:'🛒 Grocery & Pet', label:'Pet - Aquatics Supplies',                   fn:p=>p<=1000?0:14},
+  {id:'pet_accessories',   group:'🛒 Grocery & Pet', label:'Pet Accessories - Collar, Leash, Apparel',  fn:p=>p<=1000?0:12.5},
+  {id:'pet_comforters',    group:'🛒 Grocery & Pet', label:'Pet Comforters - Bed, Feeder, Cages, Kennels', fn:p=>p<=1000?0:12.5},
+  {id:'pet_essentials',    group:'🛒 Grocery & Pet', label:'Pet Essentials - Healthcare, Grooming, Dental', fn:p=>p<=1000?0:14},
+
+  // ── HEALTH & BEAUTY ──
+  {id:'beauty_fragrance',  group:'💄 Health & Beauty', label:'Beauty - Fragrance',                      fn:p=>p<=500?0:p<=1000?14:10},
+  {id:'beauty_haircare',   group:'💄 Health & Beauty', label:'Beauty - Haircare, Bath & Shower',        fn:p=>p<=1000?0:8},
+  {id:'beauty_makeup',     group:'💄 Health & Beauty', label:'Beauty - Makeup',                         fn:p=>p<=1000?0:7},
+  {id:'luxury_beauty',     group:'💄 Health & Beauty', label:'Luxury Beauty',                           fn:p=>p<=500?0:p<=1000?9:10},
+  {id:'face_wash',         group:'💄 Health & Beauty', label:'Face Wash',                               fn:p=>p<=500?0:p<=1000?9:10},
+  {id:'moisturizer',       group:'💄 Health & Beauty', label:'Moisturizer Cream',                       fn:p=>p<=500?0:p<=1000?9:9.5},
+  {id:'sunscreen',         group:'💄 Health & Beauty', label:'Sunscreen',                               fn:p=>p<=500?0:p<=1000?9:9.5},
+  {id:'deodorants',        group:'💄 Health & Beauty', label:'Deodorants',                              fn:p=>p<=500?0:p<=1000?6.5:7},
+  {id:'facial_steamers',   group:'💄 Health & Beauty', label:'Facial Steamers',                         fn:p=>p<=500?0:7},
+  {id:'grooming',          group:'💄 Health & Beauty', label:'Personal Care Appliances - Grooming & Styling', fn:p=>p<=1000?0:9.5},
+  {id:'massagers',         group:'💄 Health & Beauty', label:'Personal Care Appliances - Electric Massagers', fn:p=>p<=1000?0:14.5},
+  {id:'glucometer',        group:'💄 Health & Beauty', label:'Personal Care - Glucometer & Strips',     fn:p=>p<=1000?0:5.5},
+  {id:'thermometers',      group:'💄 Health & Beauty', label:'Personal Care - Thermometers',            fn:p=>p<=1000?0:10.5},
+  {id:'bp_monitors',       group:'💄 Health & Beauty', label:'Personal Care - Blood Pressure Monitors', fn:p=>p<=1000?0:7.5},
+  {id:'pain_relief',       group:'💄 Health & Beauty', label:'Personal Care - Electric Pain Relief Devices', fn:p=>p<=1000?0:7.5},
+  {id:'electric_toothbrush',group:'💄 Health & Beauty',label:'Personal Care - Electric Toothbrush, Oral Irrigators', fn:p=>p<=1000?0:7.5},
+  {id:'sports_nutrition',  group:'💄 Health & Beauty', label:'Health - Sports Nutrition & Meal Replacement', fn:p=>p<=300?0:p<=500?9:9.5},
+  {id:'medical_equip',     group:'💄 Health & Beauty', label:'Health - Medical Equipment, Sexual Wellness, Elderly Care', fn:p=>p<=1000?0:2},
+  {id:'ayurvedic',         group:'💄 Health & Beauty', label:'Health - Ayurvedic, Homeopathic & Alternate Medicine', fn:p=>p<=1000?0:7},
+  {id:'household_cleaning',group:'💄 Health & Beauty', label:'Health - Household Cleaning, Laundry, Air Fresheners, Hand Wash', fn:p=>p<=1000?0:8},
+  {id:'feminine_hygiene',  group:'💄 Health & Beauty', label:'Feminine Hygiene & Care',                 fn:p=>p<=1000?0:8},
+  {id:'vitamins',          group:'💄 Health & Beauty', label:'Health - Vitamins & Mineral Health Supplements', fn:p=>p<=300?0:p<=500?9:p<=1000?10.5:11},
+  {id:'body_support',      group:'💄 Health & Beauty', label:'Body Support - Wearables & Soft Aids',    fn:p=>p<=1000?0:2},
+  {id:'otc_medicine',      group:'💄 Health & Beauty', label:'OTC Medicine',                            fn:p=>p<=500?12:15},
+  {id:'rx_medicine',       group:'💄 Health & Beauty', label:'Pharmacy - Prescription Medicines',       fn:p=>8},
+
+  // ── HOME, DÉCOR & IMPROVEMENT ──
+  {id:'bean_bags',         group:'🏠 Home & Décor', label:'Bean Bags & Inflatables',                    fn:p=>p<=1000?0:8},
+  {id:'rugs_doormats',     group:'🏠 Home & Décor', label:'Rugs & Doormats',                           fn:p=>p<=1000?0:9},
+  {id:'mattresses',        group:'🏠 Home & Décor', label:'Mattresses',                                fn:p=>p<=500?25.5:p<=1000?0:p<=20000?16:13.5},
+  {id:'clocks',            group:'🏠 Home & Décor', label:'Clocks',                                    fn:p=>p<=1000?0:10},
+  {id:'wall_art',          group:'🏠 Home & Décor', label:'Wall Art',                                  fn:p=>p<=1000?0:13.5},
+  {id:'home_fragrance',    group:'🏠 Home & Décor', label:'Home Fragrance & Candles',                  fn:p=>p<=1000?0:12.5},
+  {id:'bedsheets',         group:'🏠 Home & Décor', label:'Bedsheets, Blankets & Covers',              fn:p=>p<=1000?0:8.5},
+  {id:'home_furnishing',   group:'🏠 Home & Décor', label:'Home Furnishing (excl. curtains)',          fn:p=>p<=1000?0:11},
+  {id:'home_improvement',  group:'🏠 Home & Décor', label:'Home Improvement - Accessories',            fn:p=>p<=1000?0:13.5},
+  {id:'office_furniture',  group:'🏠 Home & Décor', label:'Office Furniture - Study Table, Gaming/Office Chairs', fn:p=>p<=500?16.5:p<=1000?0:p<=15000?15.5:11},
+  {id:'tiles_flooring',    group:'🏠 Home & Décor', label:'Tiles & Flooring Accessories',              fn:p=>p<=300?0:8},
+  {id:'wires_electrical',  group:'🏠 Home & Décor', label:'Wires (Electrical/House Wiring)',           fn:p=>p<=300?0:10},
+  {id:'home_storage',      group:'🏠 Home & Décor', label:'Home Storage (excl. Kitchen)',              fn:p=>p<=1000?0:15},
+  {id:'wallpapers',        group:'🏠 Home & Décor', label:'Home Improvement - Wallpapers & Accessories', fn:p=>p<=1000?0:6.5},
+  {id:'home_decor',        group:'🏠 Home & Décor', label:'Home Décor Products',                       fn:p=>p<=1000?0:17},
+  {id:'wall_paints',       group:'🏠 Home & Décor', label:'Wall Paints & Tools',                       fn:p=>p<=1000?0:6},
+  {id:'waste_recycling',   group:'🏠 Home & Décor', label:'Home - Waste & Recycling',                  fn:p=>p<=1000?0:8},
+  {id:'craft_materials',   group:'🏠 Home & Décor', label:'Craft Materials',                           fn:p=>p<=1000?0:5},
+  {id:'water_purifier',    group:'🏠 Home & Décor', label:'Water Purifier & Accessories',              fn:p=>p<=1000?0:p<=5000?6.5:7.5},
+  {id:'water_heater',      group:'🏠 Home & Décor', label:'Water Heaters & Accessories',               fn:p=>p<=1000?0:p<=5000?8:9},
+  {id:'kitchen_bath_fitting',group:'🏠 Home & Décor',label:'Home Improvement - Kitchen & Bath Fittings, Hardware, Electricals, Building Materials', fn:p=>p<=1000?0:12},
+  {id:'sanitaryware',      group:'🏠 Home & Décor', label:'Sanitaryware - Toilets, Bathtubs, Basins, Shower', fn:p=>p<=1000?0:p<=10000?8:6},
+  {id:'home_security',     group:'🏠 Home & Décor', label:'Home Safety & Security Systems',            fn:p=>p<=1000?0:6},
+  {id:'inverter',          group:'🏠 Home & Décor', label:'Inverter & Batteries',                      fn:p=>p<=1000?0:4.5},
+  {id:'cleaning_appliances',group:'🏠 Home & Décor',label:'Cleaning & Home Appliances',                fn:p=>p<=1000?0:p<=5000?7.5:8.5},
+  {id:'ladders',           group:'🏠 Home & Décor', label:'Ladders',                                   fn:p=>p<=1000?0:8},
+  {id:'indoor_lighting',   group:'🏠 Home & Décor', label:'Indoor Lighting - Wall/Ceiling Fixtures, Smart Lighting', fn:p=>p<=1000?0:12.5},
+  {id:'doors_windows',     group:'🏠 Home & Décor', label:'Doors & Windows (Wood/Metal/PVC)',          fn:p=>p<=1000?0:p<=5000?6:2},
+  {id:'led_bulbs',         group:'🏠 Home & Décor', label:'LED Bulbs & Battens',                       fn:p=>p<=1000?0:14},
+  {id:'cushion_covers',    group:'🏠 Home & Décor', label:'Cushion Covers',                            fn:p=>p<=1000?0:10},
+  {id:'curtains',          group:'🏠 Home & Décor', label:'Curtains & Curtain Accessories',            fn:p=>p<=1000?0:16.5},
+  {id:'slipcovers',        group:'🏠 Home & Décor', label:'Slipcovers & Kitchen Linens',               fn:p=>p<=1000?0:15.5},
+  {id:'safes_lockers',     group:'🏠 Home & Décor', label:'Safes & Lockers',                           fn:p=>p<=1000?0:12},
+  {id:'solar_panels',      group:'🏠 Home & Décor', label:'Lawn & Garden - Solar Panels',              fn:p=>p<=1000?0:2},
+  {id:'leaf_blower',       group:'🏠 Home & Décor', label:'Lawn & Garden - Leaf Blower & Water Pump',  fn:p=>p<=1000?0:6.5},
+  {id:'pest_control',      group:'🏠 Home & Décor', label:'Lawn & Garden - Pest Control, Plant Protection', fn:p=>p<=1000?0:9},
+  {id:'solar_devices',     group:'🏠 Home & Décor', label:'Lawn & Garden - Solar Devices (Panels, Inverters, Lights)', fn:p=>p<=1000?0:8},
+  {id:'plants_tools',      group:'🏠 Home & Décor', label:'Lawn & Garden - Plants, Seeds, Gardening Tools', fn:p=>p<=1000?0:11},
+  {id:'outdoor_equip',     group:'🏠 Home & Décor', label:'Lawn & Garden - Outdoor Equipment (Mowers, Generators, Grills)', fn:p=>p<=1000?0:6.5},
+
+  // ── KITCHEN ──
+  {id:'kitchen_glassware', group:'🍳 Kitchen & Appliances', label:'Kitchen - Glassware & Ceramicware',  fn:p=>p<=1000?0:12.5},
+  {id:'kitchen_gas_stoves',group:'🍳 Kitchen & Appliances', label:'Kitchen - Gas Stoves & Pressure Cookers', fn:p=>p<=300?0:p<=1500?6:8},
+  {id:'kitchen_cookware',  group:'🍳 Kitchen & Appliances', label:'Kitchen - Cookware (Kadai, Tawa, Pans, Pots)', fn:p=>p<=1000?0:10},
+  {id:'kitchen_storage',   group:'🍳 Kitchen & Appliances', label:'Kitchen - Storage Containers, Boxes, Bottles', fn:p=>p<=1000?0:13},
+  {id:'kitchen_cutlery',   group:'🍳 Kitchen & Appliances', label:'Kitchen - Cutlery & Serving Accessories', fn:p=>p<=1000?0:12},
+  {id:'kitchen_appliances_small',group:'🍳 Kitchen & Appliances', label:'Kitchen Small Appliances (Mixer, Juicer, Toaster, Kettle)', fn:p=>p<=1000?0:8.5},
+  {id:'large_appliances',  group:'🍳 Kitchen & Appliances', label:'Large Appliances (Refrigerator, Washing Machine, AC, Dishwasher)', fn:p=>p<=1000?0:p<=20000?8:9.5},
+  {id:'kitchen_tools',     group:'🍳 Kitchen & Appliances', label:'Kitchen Tools & Gadgets (Peeler, Grater, Knife, Spatula)', fn:p=>p<=1000?0:10},
+  {id:'dining',            group:'🍳 Kitchen & Appliances', label:'Dining & Serveware (Plates, Bowls, Glasses, Trays)', fn:p=>p<=1000?0:11},
+  {id:'microwave',         group:'🍳 Kitchen & Appliances', label:'Microwave Ovens & OTG',              fn:p=>p<=1000?0:8},
+  {id:'water_bottles',     group:'🍳 Kitchen & Appliances', label:'Water Bottles & Flasks',             fn:p=>p<=1000?0:10},
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let selectedCat = null;
+let costMode = 'amt'; // 'amt' | 'pct'
+let channel = 'easy_ship';
+
+// ══════════════════════════════════════════════
+// CATEGORY SEARCH
+// ══════════════════════════════════════════════
+const catSearch = document.getElementById('catSearch');
+const catDrop   = document.getElementById('cat-dropdown');
+const selBox    = document.getElementById('selectedCatBox');
+const selName   = document.getElementById('selectedCatName');
+
+catSearch.addEventListener('input', renderDropdown);
+catSearch.addEventListener('focus', renderDropdown);
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.search-wrap')) catDrop.classList.remove('open');
+});
+
+function renderDropdown(){
+  const q = catSearch.value.trim().toLowerCase();
+  catDrop.innerHTML = '';
+  if(!q){catDrop.classList.remove('open');return;}
+
+  const filtered = CATEGORIES.filter(c=>
+    c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)
+  );
+  if(!filtered.length){
+    catDrop.innerHTML='<div class="dd-empty">No category found. Try different words.</div>';
+    catDrop.classList.add('open');return;
+  }
+
+  const groups = {};
+  filtered.forEach(c=>{
+    if(!groups[c.group]) groups[c.group]=[];
+    groups[c.group].push(c);
+  });
+
+  Object.entries(groups).forEach(([g,cats])=>{
+    const gh = document.createElement('div');
+    gh.className='dd-group'; gh.textContent=g;
+    catDrop.appendChild(gh);
+    cats.forEach(c=>{
+      const d = document.createElement('div');
+      d.className='dd-item'+(selectedCat&&selectedCat.id===c.id?' selected':'');
+      d.innerHTML = highlight(c.label, q);
+      d.onclick=()=>selectCat(c);
+      catDrop.appendChild(d);
+    });
+  });
+  catDrop.classList.add('open');
+}
+
+function highlight(text, q){
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return text.replace(re,'<mark>$1</mark>');
+}
+
+function selectCat(c){
+  selectedCat = c;
+  catSearch.value = '';
+  catDrop.classList.remove('open');
+  selName.textContent = c.label;
+  selBox.classList.add('visible');
+}
+
+function clearCategory(){
+  selectedCat = null;
+  selBox.classList.remove('visible');
+  catSearch.value = '';
+}
+
+// ══════════════════════════════════════════════
+// TABS & CHANNEL
+// ══════════════════════════════════════════════
+function switchTab(mode){
+  costMode = mode;
+  document.getElementById('tabAmt').classList.toggle('active', mode==='amt');
+  document.getElementById('tabPct').classList.toggle('active', mode==='pct');
+  document.getElementById('fieldAmt').style.display = mode==='amt'?'flex':'none';
+  document.getElementById('fieldPct').style.display = mode==='pct'?'flex':'none';
+}
+
+function setChannel(el){
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  channel = el.dataset.ch;
+}
+
+// ══════════════════════════════════════════════
+// FEE FUNCTIONS
+// ══════════════════════════════════════════════
+function getClosingFee(price, ch){
+  if(ch==='easy_ship'||ch==='fba'){
+    if(price<300) return 14;
+    if(price<=500) return 20;
+    if(price<=1000) return 26;
+    return 30;
+  }
+  // self ship
+  if(price<300) return 20;
+  if(price<=500) return 26;
+  if(price<=1000) return 30;
+  return 30;
+}
+
+function getWeightFee(grams, ch){
+  if(ch==='self_ship') return 0;
+  const kg = grams/1000;
+  if(ch==='easy_ship'){
+    if(kg<=0.5) return 38;
+    if(kg<=1)   return 48;
+    if(kg<=2)   return 68;
+    if(kg<=5)   return 98;
+    if(kg<=10)  return 168;
+    return 268;
+  }
+  if(ch==='fba'){
+    if(kg<=0.5) return 45;
+    if(kg<=1)   return 60;
+    if(kg<=2)   return 85;
+    if(kg<=5)   return 120;
+    return 200;
+  }
+  return 0;
+}
+
+// ══════════════════════════════════════════════
+// CALCULATE
+// ══════════════════════════════════════════════
+function calculate(){
+  if(!selectedCat){alert('Pehle category search & select karo!');return;}
+  const price = parseFloat(document.getElementById('sellPrice').value)||0;
+  const weight = parseFloat(document.getElementById('weight').value)||0;
+  if(price<=0){alert('Selling price enter karo!');return;}
+
+  const refPct   = selectedCat.fn(price);
+  const refFee   = +(price*refPct/100).toFixed(2);
+  const closing  = getClosingFee(price, channel);
+  const weightFee= getWeightFee(weight, channel);
+  const fixedFee = 2;
+
+  const subtotal      = +(refFee+closing+weightFee+fixedFee).toFixed(2);
+  const gstOnFees     = +(subtotal*0.18).toFixed(2);
+  const totalDeduction= +(subtotal+gstOnFees).toFixed(2);
+  const netReceived   = +(price-totalDeduction).toFixed(2);
+
+  // Profit calculation
+  let costPrice=0, profit=null, margin=null;
+  if(costMode==='amt'){
+    costPrice = parseFloat(document.getElementById('costPrice').value)||0;
+    if(costPrice>0){
+      profit = +(netReceived-costPrice).toFixed(2);
+      margin = +((profit/price)*100).toFixed(1);
+    }
+  } else {
+    const tgt = parseFloat(document.getElementById('targetMargin').value)||0;
+    if(tgt>0){
+      // back-calculate cost price
+      const requiredNet = price*(1-tgt/100);
+      costPrice = +(requiredNet-totalDeduction).toFixed(2);
+      profit = +(netReceived-costPrice).toFixed(2);
+      margin = tgt;
+    }
+  }
+
+  renderResults({price,refPct,refFee,closing,weightFee,fixedFee,subtotal,gstOnFees,totalDeduction,netReceived,costPrice,profit,margin});
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function fmt(n){return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtN(n){return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:0})}
+
+function renderResults(d){
+  document.getElementById('emptyState').style.display='none';
+  const rc = document.getElementById('resultContent');
+  rc.style.display='flex';
+
+  const isZero = d.refPct===0;
+  const hasProfit = d.profit!==null;
+  const profitOk = hasProfit && d.profit>=0;
+  const marginColor = d.margin>=20?'green':d.margin>=10?'orange':'red';
+  const marginWidth = Math.min(Math.max(d.margin||0,0),50)*2;
+
+  let html = '';
+
+  // Zero fee banner
+  if(isZero) html+=`
+    <div class="zero-banner">
+      ✅ <strong>Zero Referral Fee!</strong> — Is product pe ₹1,000 se kum price hone ki wajah se 0% referral fee lagta hai (March 2026 policy).
+    </div>`;
+
+  // Result title
+  html+=`<div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--muted2)">
+    Fee Breakdown — <span style="color:var(--text)">${selectedCat.label}</span> @ <span style="color:var(--accent)">${fmtN(d.price)}</span>
+  </div>`;
+
+  // Summary cards row 1
+  html+=`<div class="grid3">
+    <div class="scard o"><div class="sc-label">Selling Price</div><div class="sc-val orange">${fmtN(d.price)}</div><div class="sc-sub">Listed price</div></div>
+    <div class="scard r"><div class="sc-label">Total Deductions</div><div class="sc-val red">${fmt(d.totalDeduction)}</div><div class="sc-sub">Fees + 18% GST on fees</div></div>
+    <div class="scard g"><div class="sc-label">Net Received</div><div class="sc-val green">${fmt(d.netReceived)}</div><div class="sc-sub">After all Amazon fees</div></div>
+  </div>`;
+
+  // Profit cards
+  if(hasProfit){
+    html+=`<div class="grid3">
+      <div class="scard ${profitOk?'g':'r'}"><div class="sc-label">Net Profit</div><div class="sc-val ${profitOk?'green':'red'}">${fmt(d.profit)}</div><div class="sc-sub">After product cost</div></div>
+      <div class="scard b"><div class="sc-label">Cost / Purchase Price</div><div class="sc-val blue">${fmt(d.costPrice)}</div><div class="sc-sub">Your input cost</div></div>
+      <div class="scard"><div class="sc-label">Fee as % of Price</div><div class="sc-val orange">${((d.totalDeduction/d.price)*100).toFixed(1)}%</div><div class="sc-sub">Total cost ratio</div></div>
+    </div>`;
+
+    // Margin bar
+    html+=`<div class="margin-bar-wrap">
+      <div class="mb-top">
+        <span class="mb-label">📊 Profit Margin on Selling Price</span>
+        <span class="mb-pct" style="color:var(--${marginColor})">${d.margin}%</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(Math.max(d.margin,0),100)}%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:.65rem;color:var(--muted);font-family:'DM Mono',monospace">
+        <span>0% (Loss)</span><span>10% (Low)</span><span>20% (Good)</span><span>30%+ (Great)</span>
+      </div>
+    </div>`;
+  }
+
+  // Breakdown table
+  html+=`<div class="btable">
+    <div class="btable-head"><span>Fee Component</span><span>Rate</span><span style="text-align:right">Amount</span></div>
+    <div class="brow">
+      <span class="br-name">Referral Fee</span>
+      <span class="br-rate">${d.refPct}% of ${fmtN(d.price)}</span>
+      <span class="br-amt ${d.refFee===0?'muted':'neg'}">${fmt(d.refFee)}</span>
+    </div>
+    <div class="brow">
+      <span class="br-name">Closing Fee</span>
+      <span class="br-rate">Fixed — ${channel==='easy_ship'?'Easy Ship':channel==='self_ship'?'Self Ship':'FBA'}</span>
+      <span class="br-amt neg">${fmt(d.closing)}</span>
+    </div>`;
+  if(d.weightFee>0) html+=`
+    <div class="brow">
+      <span class="br-name">Weight Handling Fee</span>
+      <span class="br-rate">${document.getElementById('weight').value}g via ${channel==='easy_ship'?'Easy Ship':'FBA'}</span>
+      <span class="br-amt neg">${fmt(d.weightFee)}</span>
+    </div>`;
+  html+=`
+    <div class="brow">
+      <span class="br-name">Platform Fixed Fee</span>
+      <span class="br-rate">Per order</span>
+      <span class="br-amt neg">${fmt(d.fixedFee)}</span>
+    </div>
+    <div class="brow subtotal">
+      <span class="br-name" style="color:var(--muted2)">Subtotal (Fees)</span>
+      <span class="br-rate"></span>
+      <span class="br-amt muted">${fmt(d.subtotal)}</span>
+    </div>
+    <div class="brow">
+      <span class="br-name">GST on Amazon Fees (18%)</span>
+      <span class="br-rate">18% × ${fmt(d.subtotal)}</span>
+      <span class="br-amt neg">${fmt(d.gstOnFees)}</span>
+    </div>
+    <div class="brow total">
+      <span class="br-name">💰 Total Deductions</span>
+      <span></span>
+      <span class="br-amt acc">${fmt(d.totalDeduction)}</span>
+    </div>
+  </div>`;
+
+  // Pricing suggestions (always shown)
+  if(d.costPrice>0){
+    const be = Math.ceil(d.costPrice+d.totalDeduction*1.18+2);
+    const m20= Math.ceil(d.costPrice/0.8 + d.totalDeduction*1.2);
+    const m35= Math.ceil(d.costPrice/0.65 + d.totalDeduction*1.3);
+    html+=`<div class="psuggest">
+      <div class="ps-title">💡 Smart Pricing Suggestions</div>
+      <div class="ps-grid">
+        <div class="ps-item"><div class="ps-price">${fmtN(be)}</div><div class="ps-desc">Break-even (0% profit)</div></div>
+        <div class="ps-item"><div class="ps-price">${fmtN(m20)}</div><div class="ps-desc">~20% margin target</div></div>
+        <div class="ps-item"><div class="ps-price">${fmtN(m35)}</div><div class="ps-desc">~35% margin target</div></div>
+      </div>
+    </div>`;
+  }
+
+  html+=`<div class="note">⚠️ Fees effective March 16, 2026. Weight handling approximate. FBA fees are estimates. Always verify in Seller Central before listing. Kitchen appliance categories use standard Amazon Home/Kitchen slabs.</div>`;
+
+  rc.innerHTML = html;
+  rc.scrollTop = 0;
+}
+
+// Enter key
+document.addEventListener('keydown', e=>{if(e.key==='Enter') calculate();});
+</script>
+</body>
+</html>
